@@ -1,0 +1,107 @@
+{{- if .Values.funding.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-fund-accounts
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: fund-accounts
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  backoffLimit: 5
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: fund-accounts
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: fund
+          image: "{{ .Values.funding.image.repository }}:{{ .Values.funding.image.tag }}"
+          command:
+            - python3
+            - -c
+            - |
+              import json
+              import time
+              import urllib.request
+
+              GETH_URL = "http://devnet-el:8545"
+              ACCOUNTS = [
+              {{- range .Values.funding.accounts }}
+                  {"address": "{{ .address }}", "amount": "{{ .amountWei }}"},
+              {{- end }}
+              ]
+
+              def rpc(method, params=None):
+                  payload = json.dumps({
+                      "jsonrpc": "2.0",
+                      "method": method,
+                      "params": params or [],
+                      "id": 1,
+                  }).encode()
+                  req = urllib.request.Request(
+                      GETH_URL,
+                      data=payload,
+                      headers={"Content-Type": "application/json"},
+                  )
+                  with urllib.request.urlopen(req, timeout=10) as resp:
+                      data = json.loads(resp.read())
+                  if "error" in data:
+                      raise RuntimeError(f"RPC error: {data['error']}")
+                  return data["result"]
+
+              # Wait for Geth
+              print(f"Waiting for Geth at {GETH_URL}...")
+              for i in range(1, 61):
+                  try:
+                      rpc("eth_blockNumber")
+                      print("Geth is ready.")
+                      break
+                  except Exception:
+                      print(f"Attempt {i}/60 - waiting...")
+                      time.sleep(2)
+              else:
+                  raise RuntimeError("Geth did not become ready in time")
+
+              # Get dev account
+              accounts = rpc("eth_accounts")
+              coinbase = accounts[0]
+              print(f"Dev account: {coinbase}")
+
+              for acct in ACCOUNTS:
+                  target = acct["address"]
+                  amount = acct["amount"]
+
+                  # Check if already funded
+                  balance = rpc("eth_getBalance", [target, "latest"])
+                  if balance != "0x0":
+                      print(f"{target} already funded: {balance} wei. Skipping.")
+                      continue
+
+                  print(f"Funding {target}...")
+                  tx_hash = rpc("eth_sendTransaction", [{
+                      "from": coinbase,
+                      "to": target,
+                      "value": amount,
+                  }])
+                  print(f"  TX: {tx_hash}")
+
+                  # Wait for confirmation
+                  for _ in range(30):
+                      receipt = rpc("eth_getTransactionReceipt", [tx_hash])
+                      if receipt and receipt.get("status") == "0x1":
+                          print(f"  Confirmed.")
+                          break
+                      time.sleep(2)
+
+                  final = rpc("eth_getBalance", [target, "latest"])
+                  print(f"  Balance: {final} wei")
+
+              print("All accounts funded.")
+{{- end }}

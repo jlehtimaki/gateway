@@ -1,0 +1,43 @@
+geth:
+  # Override fullname to avoid Kubernetes service env var collision.
+  # A service named "geth" injects GETH_PORT, which Geth parses as --port flag.
+  fullnameOverride: devnet-el
+
+  # Separate WS port from HTTP (upstream defaults both to 8545)
+  wsPort: 8546
+
+  # Use dev mode with 6-second block interval
+  extraArgs:
+    - --dev
+    - --dev.period=6
+    - --http.api=eth,net,web3,txpool,debug
+
+  # Persist chain state across restarts
+  persistence:
+    enabled: true
+    size: 10Gi
+    accessModes:
+      - ReadWriteOnce
+
+  # Resource constraints for Kind cluster
+  resources:
+    requests:
+      memory: 512Mi
+      cpu: 500m
+    limits:
+      memory: 1Gi
+      cpu: "1"
+
+# Funding job configuration (applied via templates/job-fund-accounts.yaml)
+funding:
+  enabled: true
+  accounts:
+    # Required by assignment
+    - address: "0x62358b29b9e3e70ff51D88766e41a339D3e8FFff"
+      amountWei: "0x56BC75E2D63100000"  # 100 ETH
+    # Load generator sender account
+    - address: "0xdfdf770420843e08ee9FcD9517aa612aD008c827"
+      amountWei: "0x56BC75E2D63100000"  # 100 ETH
+  image:
+    repository: python
+    tag: "3.12-alpine"

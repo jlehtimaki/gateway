@@ -1,0 +1,28 @@
+image:
+  repository: gateway-loadgen
+  tag: local
+  pullPolicy: IfNotPresent
+
+config:
+  gethRpcUrl: "http://devnet-el:8545"
+  targetTps: "10"
+  concurrency: "5"
+  txValueWei: "1000"
+  metricsPort: "8000"
+  receiverAddress: ""
+  runDurationSeconds: "0"
+
+# Set via --set senderPrivateKey=0x... at install time
+senderPrivateKey: ""
+
+service:
+  type: ClusterIP
+  port: 8000
+
+resources:
+  requests:
+    memory: 256Mi
+    cpu: 250m
+  limits:
+    memory: 512Mi
+    cpu: 500m

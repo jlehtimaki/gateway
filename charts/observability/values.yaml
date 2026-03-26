@@ -1,0 +1,90 @@
+prometheus:
+  server:
+    persistentVolume:
+      enabled: false
+    retention: "24h"
+    resources:
+      requests:
+        memory: 256Mi
+        cpu: 250m
+      limits:
+        memory: 512Mi
+        cpu: 500m
+    service:
+      type: ClusterIP
+
+  # Disable unused components
+  alertmanager:
+    enabled: false
+  kube-state-metrics:
+    enabled: false
+  prometheus-node-exporter:
+    enabled: false
+  prometheus-pushgateway:
+    enabled: false
+
+  serverFiles:
+    prometheus.yml:
+      scrape_configs:
+        - job_name: "geth"
+          metrics_path: /debug/metrics/prometheus
+          scrape_interval: 15s
+          static_configs:
+            - targets:
+                - "devnet-el:6060"
+              labels:
+                instance: "geth-devnet"
+
+        - job_name: "loadgen"
+          metrics_path: /metrics
+          scrape_interval: 15s
+          static_configs:
+            - targets:
+                - "loadgen:8000"
+              labels:
+                instance: "loadgen"
+
+grafana:
+  adminUser: admin
+  adminPassword: admin
+
+  service:
+    type: NodePort
+    nodePort: 30300
+
+  resources:
+    requests:
+      memory: 128Mi
+      cpu: 100m
+    limits:
+      memory: 256Mi
+      cpu: 200m
+
+  # Auto-provision Prometheus datasource
+  datasources:
+    datasources.yaml:
+      apiVersion: 1
+      datasources:
+        - name: Prometheus
+          type: prometheus
+          url: http://observability-prometheus-server
+          access: proxy
+          isDefault: true
+          editable: true
+
+  # Auto-provision dashboards from ConfigMap
+  dashboardProviders:
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+        - name: default
+          orgId: 1
+          folder: ""
+          type: file
+          disableDeletion: false
+          editable: true
+          options:
+            path: /var/lib/grafana/dashboards/default
+
+  dashboardsConfigMaps:
+    default: "grafana-dashboards"
