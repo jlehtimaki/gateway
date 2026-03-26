@@ -1,4 +1,4 @@
-.PHONY: setup teardown build
+.PHONY: setup teardown build lint lint-python lint-yaml
 
 setup:
 	./scripts/setup.sh
@@ -8,3 +8,12 @@ teardown:
 
 build:
 	docker build -t gateway-loadgen:local ./loadgen
+
+lint: lint-python lint-yaml
+
+lint-python:
+	ruff check loadgen/
+	ruff format --check loadgen/
+
+lint-yaml:
+	yamllint -s .

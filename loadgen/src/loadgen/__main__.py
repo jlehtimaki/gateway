@@ -12,7 +12,10 @@ from loadgen.rpc_client import RPCClient
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
     logger = logging.getLogger("loadgen")
 
     settings = Settings()
@@ -21,7 +24,13 @@ def main() -> None:
         sys.exit(1)
 
     start_http_server(settings.metrics_port)
-    logger.info("rpc=%s tps=%d concurrency=%d metrics=:%d", settings.geth_rpc_url, settings.target_tps, settings.concurrency, settings.metrics_port)
+    logger.info(
+        "rpc=%s tps=%d concurrency=%d metrics=:%d",
+        settings.geth_rpc_url,
+        settings.target_tps,
+        settings.concurrency,
+        settings.metrics_port,
+    )
 
     client = RPCClient(settings.geth_rpc_url, settings.sender_private_key)
     generator = TransactionGenerator(client, settings)

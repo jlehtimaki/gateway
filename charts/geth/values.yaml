@@ -1,3 +1,4 @@
+---
 geth:
   # Override fullname to avoid Kubernetes service env var collision.
   # A service named "geth" injects GETH_PORT, which Geth parses as --port flag.

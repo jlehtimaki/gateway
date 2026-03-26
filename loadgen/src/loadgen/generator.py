@@ -24,7 +24,12 @@ class TransactionGenerator:
     async def initialize(self) -> None:
         self._chain_id = await self.client.get_chain_id()
         self._nonce = await self.client.get_nonce()
-        logger.info("chain_id=%d nonce=%d address=%s", self._chain_id, self._nonce, self.client.address)
+        logger.info(
+            "chain_id=%d nonce=%d address=%s",
+            self._chain_id,
+            self._nonce,
+            self.client.address,
+        )
 
     async def _next_nonce(self) -> int:
         async with self._nonce_lock:
@@ -72,7 +77,7 @@ class TransactionGenerator:
         while self._running:
             try:
                 tx_hash = await asyncio.wait_for(self._pending_receipts.get(), timeout=1.0)
-            except (asyncio.TimeoutError, TimeoutError):
+            except TimeoutError:
                 continue
 
             for _ in range(20):
@@ -97,9 +102,17 @@ class TransactionGenerator:
         metrics.target_tps.set(target_tps)
 
         interval = concurrency / target_tps if target_tps > 0 else 1.0
-        logger.info("workers=%d target_tps=%d interval=%.3fs receiver=%s", concurrency, target_tps, interval, receiver)
+        logger.info(
+            "workers=%d target_tps=%d interval=%.3fs receiver=%s",
+            concurrency,
+            target_tps,
+            interval,
+            receiver,
+        )
 
-        tasks = [asyncio.create_task(self._worker(i, receiver, interval)) for i in range(concurrency)]
+        tasks = [
+            asyncio.create_task(self._worker(i, receiver, interval)) for i in range(concurrency)
+        ]
         receipt_task = asyncio.create_task(self._receipt_tracker())
 
         if self.settings.run_duration_seconds > 0:
