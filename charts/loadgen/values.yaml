@@ -1,7 +1,7 @@
 ---
 image:
-  repository: gateway-loadgen
-  tag: local
+  repository: ghcr.io/jlehtimaki/gateway/loadgen
+  tag: sha-910dff5
   pullPolicy: IfNotPresent
 
 config:

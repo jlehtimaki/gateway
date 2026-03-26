@@ -21,10 +21,6 @@ kubectl wait --for=condition=Ready nodes --all --timeout=60s
 # Namespace
 kubectl create namespace "${NS}" --dry-run=client -o yaml | kubectl apply -f -
 
-# Build and load image
-docker build -t gateway-loadgen:local "${ROOT}/loadgen"
-kind load docker-image gateway-loadgen:local --name "${CLUSTER}"
-
 # Helm repos
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts 2>/dev/null || true
 helm repo add grafana https://grafana.github.io/helm-charts 2>/dev/null || true

@@ -7,7 +7,7 @@ teardown:
 	./scripts/teardown.sh
 
 build:
-	docker build -t gateway-loadgen:local ./loadgen
+	docker build -t ghcr.io/jlehtimaki/gateway/loadgen:local ./loadgen
 
 lint: lint-python lint-yaml
 
